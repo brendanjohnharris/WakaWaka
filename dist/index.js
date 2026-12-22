@@ -663,11 +663,14 @@ module.exports = (function(e, t) {
     const y = 3
     const f = 5e3
     const b = 3e4
-    const v = 'https://wakatime.com/api/v1'
-    const _ = `${v}/users/current/summaries`
-    const q = new n(c)
-    const w = new o({ auth: `token ${d}`, request: { timeout: b } })
-    const E = e => new Promise(t => setTimeout(t, e))
+    const v = 6e4
+    const _ = 12e4
+    const q = 200
+    const w = 'https://wakatime.com/api/v1'
+    const E = `${w}/users/current/summaries`
+    const T = new n(c)
+    const k = new o({ auth: `token ${d}`, request: { timeout: b } })
+    const j = e => new Promise(t => setTimeout(t, e))
     function getItemContent(e, t) {
       let r = `#### ${e} \n`
       t.forEach(e => {
@@ -688,25 +691,33 @@ module.exports = (function(e, t) {
       }
     }
     function getMySummary(e) {
-      return a.get(_, { params: { start: e, end: e, api_key: c }, timeout: b }).then(e => e.data)
+      return a.get(E, { params: { start: e, end: e, api_key: c }, timeout: b }).then(e => e.data)
     }
     async function updateGist(e, t) {
-      await w.gists.update({
+      await k.gists.update({
         gist_id: l,
         files: { [`summaries_${e}.json`]: { content: JSON.stringify(t) } }
       })
+    }
+    function getRateLimitWait(e, t, r) {
+      const n = t['x-ratelimit-remaining'] === '0'
+      const i = e === 429 || (e === 403 && (t['retry-after'] || n || /rate limit/i.test(r)))
+      if (!i) return 0
+      const s = n && t['x-ratelimit-reset'] * 1e3 - Date.now()
+      return t['retry-after'] * 1e3 || s || v
     }
     async function withRetry(e, t) {
       for (let r = 1; ; r++) {
         try {
           return await t()
         } catch (t) {
-          const { status: n, data: i } = t.response || t
-          const s = (i && i.error) || ''
-          console.error(`${e}, attempt ${r} of ${y}: ${t.message} ${s}`)
-          const o = n >= 400 && n <= 404
-          if (o || r === y) throw t
-          await E(f * r)
+          const { status: n, data: i, headers: s = {} } = t.response || t
+          const o = (i && i.error) || ''
+          console.error(`${e}, attempt ${r} of ${y}: ${t.message} ${o}`)
+          const a = getRateLimitWait(n, s, t.message)
+          const u = n >= 400 && n <= 404 && !a
+          if (u || a > _ || r === y) throw t
+          await j(Math.max(f * r, a))
         }
       }
     }
@@ -724,6 +735,9 @@ module.exports = (function(e, t) {
       const i = []
       for (let e = s.utc(t); e.format('YYYY-MM-DD') <= r; e = e.add(1, 'day')) {
         i.push(e.format('YYYY-MM-DD'))
+      }
+      if (i.length > q) {
+        throw new Error(`${i.length} days is too many for one run; the most is ${q}`)
       }
       return i
     }
@@ -744,7 +758,7 @@ module.exports = (function(e, t) {
           console.error(`${t} not saved: ${r.message}`)
           e.push(t)
         }
-        await E(1e3)
+        await j(1e3)
       }
       if (e.length > 0) throw new Error(`Days not saved: ${e.join(', ')}`)
     }
@@ -2019,10 +2033,10 @@ module.exports = (function(e, t) {
     var N = '$1$2$3'
     var V = u++
     a[V] = '^\\s*(' + a[S] + ')' + '\\s+-\\s+' + '(' + a[S] + ')' + '\\s*$'
-    var Y = u++
-    a[Y] = '^\\s*(' + a[O] + ')' + '\\s+-\\s+' + '(' + a[O] + ')' + '\\s*$'
     var W = u++
-    a[W] = '(<|>)?=?\\s*\\*'
+    a[W] = '^\\s*(' + a[O] + ')' + '\\s+-\\s+' + '(' + a[O] + ')' + '\\s*$'
+    var Y = u++
+    a[Y] = '(<|>)?=?\\s*\\*'
     for (var K = 0; K < u; K++) {
       r(K, a[K])
       if (!o[K]) {
@@ -2533,7 +2547,7 @@ module.exports = (function(e, t) {
     Range.prototype.parseRange = function(e) {
       var t = this.options.loose
       e = e.trim()
-      var n = t ? o[Y] : o[V]
+      var n = t ? o[W] : o[V]
       e = e.replace(n, hyphenReplace)
       r('hyphen replace', e)
       e = e.replace(o[z], N)
@@ -2744,7 +2758,7 @@ module.exports = (function(e, t) {
     }
     function replaceStars(e, t) {
       r('replaceStars', e, t)
-      return e.trim().replace(o[W], '')
+      return e.trim().replace(o[Y], '')
     }
     function hyphenReplace(e, t, r, n, i, s, o, a, u, p, c, d, l) {
       if (isX(r)) {

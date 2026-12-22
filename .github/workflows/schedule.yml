@@ -9,10 +9,13 @@ on:
         description: First day to save, YYYY-MM-DD (default is yesterday in Sydney)
         type: string
       end:
-        description: Last day to save, YYYY-MM-DD (default is yesterday in Sydney)
+        description: Last day to save, YYYY-MM-DD (default is yesterday in Sydney; at most 200 days per run)
         type: string
   schedule:
     - cron: '0 09,21 * * *'
+concurrency: # one run at a time, so an older summary never replaces a newer one
+  group: update-gist
+  queue: max
 jobs:
   update-gist:
     runs-on: ubuntu-latest
