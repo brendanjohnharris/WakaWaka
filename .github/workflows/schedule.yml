@@ -4,11 +4,19 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      start:
+        description: First day to save, YYYY-MM-DD (default is yesterday in Sydney)
+        type: string
+      end:
+        description: Last day to save, YYYY-MM-DD (default is yesterday in Sydney)
+        type: string
   schedule:
     - cron: '0 09,21 * * *'
 jobs:
   update-gist:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@master
       - name: Update gist
@@ -18,3 +26,5 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID}}
           WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
           SCU_KEY: ${{ secrets.SCU_KEY }}
+          START_DATE: ${{ inputs.start }}
+          END_DATE: ${{ inputs.end }}

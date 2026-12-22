@@ -12,7 +12,7 @@
 1. Create a new public GitHub Gist (<https://gist.github.com/>)
 1. Create a token with the `gist` scope and copy it. (<https://github.com/settings/tokens/new>)
 1. Create a WakaTime account (<https://wakatime.com/signup>)
-1. In your account settings, copy the existing WakaTime API Key (<https://wakatime.com/settings/account>)
+1. Copy your personal WakaTime OAuth token (<https://wakatime.com/oauth>). Since 1 November 2026 an API key can only send data, not read it.
 
 ### Project setup
 
@@ -20,9 +20,9 @@
 2. Go to the repo **Settings > Secrets**
 3. Add the following environment variables:
    - **GH_TOKEN:** The GitHub token generated above.
-   - **WAKATIME_API_KEY:** The API key for your WakaTime account.
+   - **WAKATIME_API_KEY:** The WakaTime OAuth token copied above.
    - **GIST_ID:** The ID portion from your gist url: `https://gist.github.com/superman66/`**`75f3b2ec23c7f69594ca3d9e8b7ea81d`**..
-4. Run workflow manually. Because workflows aren’t being run on forked repository.
+4. Run workflow manually. Because workflows aren’t being run on forked repository. To fill in missing days, give the first and last day as `start` and `end` (YYYY-MM-DD).
 
 ### Push Daily Report to Wechat
 
