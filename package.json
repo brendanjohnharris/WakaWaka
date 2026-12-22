@@ -11,7 +11,7 @@
     "@octokit/rest": "^16.18.1",
     "@zeit/ncc": "^0.21.1",
     "axios": "^0.21.2",
-    "dayjs": "^1.8.20",
+    "dayjs": "^1.11.23",
     "dotenv": "^7.0.0",
     "wakatime-client": "^2.0.2"
   },
