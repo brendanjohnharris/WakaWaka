@@ -12,6 +12,9 @@ const { WAKATIME_API_KEY, GH_TOKEN, GIST_ID, SCU_KEY, START_DATE, END_DATE } = p
 const MAX_ATTEMPTS = 3
 const WAIT_MS = 5000
 const TIMEOUT_MS = 30000
+const RATE_LIMIT_WAIT_MS = 60000 // GitHub's advice when a reply gives no time
+const MAX_WAIT_MS = 120000
+const MAX_DAYS = 200 // about 3 seconds each, within the 15 minute job limit
 const BASE_URL = 'https://wakatime.com/api/v1'
 const summariesApi = `${BASE_URL}/users/current/summaries`
 
@@ -67,17 +70,29 @@ async function updateGist(date, content) {
   })
 }
 
+// How long a rate-limited reply asks us to wait, or 0 if it is not rate limited
+function getRateLimitWait(status, headers, message) {
+  const noneLeft = headers['x-ratelimit-remaining'] === '0'
+  const limited =
+    status === 429 ||
+    (status === 403 && (headers['retry-after'] || noneLeft || /rate limit/i.test(message)))
+  if (!limited) return 0
+  const untilReset = noneLeft && headers['x-ratelimit-reset'] * 1000 - Date.now()
+  return headers['retry-after'] * 1000 || untilReset || RATE_LIMIT_WAIT_MS
+}
+
 async function withRetry(label, task) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await task()
     } catch (error) {
-      const { status, data } = error.response || error
+      const { status, data, headers = {} } = error.response || error
       const reason = (data && data.error) || ''
       console.error(`${label}, attempt ${attempt} of ${MAX_ATTEMPTS}: ${error.message} ${reason}`)
-      const refused = status >= 400 && status <= 404 // trying again will not help
-      if (refused || attempt === MAX_ATTEMPTS) throw error
-      await sleep(WAIT_MS * attempt)
+      const rateLimitWait = getRateLimitWait(status, headers, error.message)
+      const refused = status >= 400 && status <= 404 && !rateLimitWait // trying again will not help
+      if (refused || rateLimitWait > MAX_WAIT_MS || attempt === MAX_ATTEMPTS) throw error
+      await sleep(Math.max(WAIT_MS * attempt, rateLimitWait))
     }
   }
 }
@@ -96,6 +111,9 @@ function getDates() {
   const dates = []
   for (let day = dayjs.utc(start); day.format('YYYY-MM-DD') <= end; day = day.add(1, 'day')) {
     dates.push(day.format('YYYY-MM-DD'))
+  }
+  if (dates.length > MAX_DAYS) {
+    throw new Error(`${dates.length} days is too many for one run; the most is ${MAX_DAYS}`)
   }
   return dates
 }
